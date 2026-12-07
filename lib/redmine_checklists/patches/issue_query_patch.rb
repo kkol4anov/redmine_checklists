@@ -32,7 +32,7 @@ module RedmineChecklists
       def column_content(column, item)
         return super unless column.is_a?(ChecklistColumn)
         lines = column.value(item).to_s.lines.map do |line|
-          line.chomp.sub(/\A☑ /, '■ ').sub(/\A☐ /, '□ ')
+          line.chomp.sub(/\A☑ /, '☑️ ').sub(/\A☐ /, '⬜ ')
         end
         content_tag(:div, safe_join(lines, tag.br), style: 'text-align:left;white-space:normal')
       end
