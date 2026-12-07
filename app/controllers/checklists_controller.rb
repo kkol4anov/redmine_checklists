@@ -39,7 +39,7 @@ class ChecklistsController < ApplicationController
   end
 
   def destroy
-    @checklist_item.destroy
+    with_issue_journal { @checklist_item.destroy! }
     respond_to do |format|
       format.api { render_api_ok }
     end
@@ -51,7 +51,7 @@ class ChecklistsController < ApplicationController
     @checklist_item.issue = @issue
     respond_to do |format|
       format.api {
-        if @checklist_item.save
+        if with_issue_journal { @checklist_item.save }
           recalculate_issue_ratio(@checklist_item)
           render :action => 'show', :status => :created, :location => checklist_url(@checklist_item)
         else
@@ -62,10 +62,17 @@ class ChecklistsController < ApplicationController
   end
 
   def update
-    @checklist_item.safe_attributes = params[:checklist]
     respond_to do |format|
       format.api {
-        if with_issue_journal { @checklist_item.save }
+        saved = with_issue_journal do
+          @checklist_item.safe_attributes = params[:checklist]
+          if @checklist_item.issue_id_changed?
+            target = Issue.visible.find(@checklist_item.issue_id)
+            raise ::Unauthorized unless User.current.allowed_to?(:edit_checklists, target.project)
+          end
+          @checklist_item.save
+        end
+        if saved
           recalculate_issue_ratio(@checklist_item)
           render_api_ok
         else
@@ -76,7 +83,7 @@ class ChecklistsController < ApplicationController
   end
 
   def done
-    (render_403; return false) unless User.current.allowed_to?(:done_checklists, @checklist_item.issue.project)
+    (render_403; return false) unless User.current.allowed_to?(:done_checklists, @project)
 
     with_issue_journal do
       @checklist_item.is_done = params[:is_done] == 'true'
@@ -87,14 +94,14 @@ class ChecklistsController < ApplicationController
     end
     respond_to do |format|
       format.js
-      format.html { redirect_to :back }
+      format.html { redirect_back fallback_location: issue_path(@checklist_item.issue) }
     end
   end
 
   private
 
   def find_issue_by_id
-    @issue = Issue.find(params[:issue_id])
+    @issue = Issue.visible.find(params[:issue_id])
     @project = @issue.project
   rescue ActiveRecord::RecordNotFound
     render_404
@@ -102,14 +109,36 @@ class ChecklistsController < ApplicationController
 
   def find_checklist_item
     @checklist_item = Checklist.find(params[:id])
-    @project = @checklist_item.issue.project
+    @project = Issue.visible.find(@checklist_item.issue_id).project
   rescue ActiveRecord::RecordNotFound
     render_404
   end
 
-  def with_issue_journal(&block)
-    return unless yield
-    true
+  def with_issue_journal
+    Checklist.transaction do
+      item = @checklist_item
+      item.lock! if item.persisted?
+      source = item.issue
+      raise ::Unauthorized unless source.project_id == @project.id
+      before = item.history_label if item.persisted?
+      next false unless yield
+
+      after = item.history_label unless item.destroyed?
+      if item.issue_id != source.id
+        write_checklist_journal(source, before, nil)
+        write_checklist_journal(item.issue, nil, after)
+      else
+        write_checklist_journal(source, before, after)
+      end
+      true
+    end
+  end
+
+  def write_checklist_journal(issue, before, after)
+    return if before == after
+    journal = Journal.new(journalized: issue, user: User.current)
+    Checklist.log_change(journal, before, after)
+    journal.save!
   end
 
   def recalculate_issue_ratio(checklist_item)
