@@ -24,7 +24,7 @@ module RedmineChecklists
     module IssuePatch
       def self.prepended(base)
         base.class_eval do
-          attr_accessor :old_checklists, :removed_checklist_ids, :checklists_from_params
+          attr_accessor :removed_checklist_ids, :checklists_from_params
 
           attr_reader :copied_from
 
