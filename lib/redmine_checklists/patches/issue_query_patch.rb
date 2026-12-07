@@ -66,7 +66,7 @@ module RedmineChecklists
       def initialize_available_filters
         super
         return unless User.current.allowed_to?(:view_checklists, project, global: true)
-        add_available_filter('checklist_state', type: :list,
+        add_available_filter('checklist_state', type: :list_optional,
           values: STATES.map { |key, label| [l(label), key] })
         TEXT_FIELDS.each_key { |key| add_available_filter(key, type: :text) }
       end
@@ -83,6 +83,9 @@ module RedmineChecklists
       end
 
       def sql_for_checklist_state_field(_field, operator, values)
+        return checklist_scope(checklist_exists([])) if operator == '*'
+        return checklist_scope("NOT #{checklist_exists([])}") if operator == '!*'
+
         done = checklist_exists([checklist_status_sql(:done)])
         pending = checklist_exists([checklist_status_sql(:pending)])
         conditions = {'empty' => "NOT #{checklist_exists([])}", 'open' => "#{pending} AND NOT #{done}",
