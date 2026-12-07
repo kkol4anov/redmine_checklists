@@ -46,7 +46,6 @@ module RedmineChecklists
       end
 
       def save_before_state
-        @issue.old_checklists = @issue.checklists.to_json
         checklists_params = params.dig(:issue, :checklists_attributes) || {}
         @issue.removed_checklist_ids =
           if checklists_params.present?
