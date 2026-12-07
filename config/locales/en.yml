@@ -58,3 +58,10 @@ en:
   cl_open: None completed
   cl_partial: Partially completed
   cl_complete: All completed
+  checklist_history:
+    item: "checklist item"
+    item_genitive: "checklist item"
+    added: "Added %{item} %{subject}"
+    removed: "Removed %{item} %{subject}"
+    renamed: "The text of the %{item} changed from %{before} to %{after}"
+    toggled: "The value of the %{item} %{subject} changed from %{before} to %{after}"
