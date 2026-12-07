@@ -84,4 +84,21 @@ class IssueTest < ActiveSupport::TestCase
   ensure
     @checklist_1.update(is_done: false)
   end
+
+  def test_checklist_queries_ignore_sections_and_match_status_on_same_row
+    User.current = User.find(1)
+    matching = lambda do |field, op, value|
+      query = IssueQuery.new(name: 'Checklist', column_names: [:checklist])
+      query.filters = {}
+      query.add_filter(field, op, [value])
+      assert query.valid?, query.errors.full_messages.join(', ')
+      query.issues(conditions: {issues: {id: [1, 2]}}).map(&:id)
+    end
+    assert_equal [1], matching.call('checklist_state', '=', 'partial')
+    assert_equal [2], matching.call('checklist_state', '=', 'complete')
+    assert_equal [1], matching.call('checklist_pending', '~', 'First')
+    assert_empty matching.call('checklist_pending', '~', 'Second')
+    assert_equal [2], matching.call('checklist_text', '!~', 'First')
+    assert_empty matching.call('checklist_text', '~', 'New section')
+  end
 end
