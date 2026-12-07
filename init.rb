@@ -17,7 +17,7 @@
 # You should have received a copy of the GNU General Public License
 # along with redmine_checklists.  If not, see <http://www.gnu.org/licenses/>.
 
-CHECKLISTS_VERSION_NUMBER = '4.1.0'.freeze
+CHECKLISTS_VERSION_NUMBER = '4.2.0.rc1'
 CHECKLISTS_VERSION_TYPE = "Light version"
 
 Redmine::Plugin.register :redmine_checklists do
