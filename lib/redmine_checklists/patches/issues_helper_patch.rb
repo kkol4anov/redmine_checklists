@@ -39,7 +39,7 @@ module RedmineChecklists
 
 
           if Checklist.old_format?(detail)
-            result << "<b>#{item_name[:name]}</b> #{l(:label_checklist_changed_from)} #{detail.old_value} #{l(:label_checklist_changed_to)} #{detail.value}"
+            result << "<b>#{item_name[:name]}</b> #{l(:label_checklist_changed_from)} #{ERB::Util.h detail.old_value} #{l(:label_checklist_changed_to)} #{ERB::Util.h detail.value}"
           else
             diff = custom_field_checklist_ids.include?(detail.prop_key.to_i) ? JournalCustomFieldChecklistHistory.new(detail.old_value, detail.value).diff : JournalChecklistHistory.new(detail.old_value, detail.value).diff
           end
@@ -77,3 +77,20 @@ module RedmineChecklists
 end
 
 IssuesHelper.prepend(RedmineChecklists::Patches::IssuesHelperPatch)
+
+# Protect both the original snapshot format and individual changes, including
+# callers of visible_details such as the Redmine issue API.
+module RedmineChecklists
+  module Patches
+    module JournalVisibility
+      def visible_details(user = User.current)
+        super.reject do |detail|
+          detail.property == 'attr' && %w[checklist checklist_change].include?(detail.prop_key) &&
+            !user.allowed_to?(:view_checklists, project)
+        end
+      end
+    end
+  end
+end
+
+Journal.prepend(RedmineChecklists::Patches::JournalVisibility)
