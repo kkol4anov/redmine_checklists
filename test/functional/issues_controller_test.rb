@@ -270,4 +270,18 @@ class IssuesControllerTest < ActionController::TestCase
     issue_with_checklists = copied_issues.select { |issue| issue.checklists.present? }.first
     assert_equal issue1.checklists.count, issue_with_checklists.checklists.count
   end
+
+  def test_checklist_changes_share_issue_journal
+    attrs = {'0' => {id: 1, subject: 'Renamed', is_done: '1'},
+             '1' => {id: 2, _destroy: '1'},
+             '2' => {subject: 'Added', position: 3, is_done: '0'}}
+    compatible_request :put, :update, id: 1, issue: {notes: 'Checklist edit', checklists_attributes: attrs}
+    assert_response :redirect
+    journal = Issue.find(1).journals.find_by!(notes: 'Checklist edit')
+    changes = journal.details.where(prop_key: 'checklist_change').pluck(:old_value, :value)
+    assert_equal 3, changes.size
+    assert_includes changes, ['☐ First todo', '☑ Renamed']
+    assert_includes changes, ['☑ Second todo', nil]
+    assert_includes changes, [nil, '☐ Added']
+  end
 end
