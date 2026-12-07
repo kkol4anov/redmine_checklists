@@ -284,4 +284,26 @@ class IssuesControllerTest < ActionController::TestCase
     assert_includes changes, ['☑ Second todo', nil]
     assert_includes changes, [nil, '☐ Added']
   end
+  def test_russian_checklist_history
+    User.find(1).update_column(:language, 'ru')
+    journal = Journal.new(journalized: @issue, user: User.find(1))
+    Checklist.log_change(journal, nil, '☐ Проверка')
+    Checklist.log_change(journal, '☑ Архив', nil)
+    Checklist.log_change(journal, '☐ Проверка', '☑ Модель <b>1</b>')
+    Checklist.log_change(journal, '☑ Архив', '☐ Архив')
+    journal.save!
+
+    compatible_request :get, :show, id: @issue.id
+    assert_response :success
+    assert_select "#change-#{journal.id} ul.details" do
+      assert_select 'li', text: 'Добавлен пункт чеклиста Проверка'
+      assert_select 'li', text: 'Удалён пункт чеклиста Архив'
+      assert_select 'li', text: 'Текст пункта чеклиста изменился с Проверка на Модель <b>1</b>'
+      assert_select 'li', text: 'Параметр пункта чеклиста Модель <b>1</b> изменился с False на True'
+      assert_select 'li', text: 'Параметр пункта чеклиста Архив изменился с True на False'
+      assert_select 'strong', count: 5
+      assert_select 'em', count: 10
+      assert_select 'b', count: 0
+    end
+  end
 end
