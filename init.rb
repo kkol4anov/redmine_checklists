@@ -17,15 +17,15 @@
 # You should have received a copy of the GNU General Public License
 # along with redmine_checklists.  If not, see <http://www.gnu.org/licenses/>.
 
-CHECKLISTS_VERSION_NUMBER = '4.2.0.rc5'
+CHECKLISTS_VERSION_NUMBER = '4.2.0'
 CHECKLISTS_VERSION_TYPE = "Light version"
 
 Redmine::Plugin.register :redmine_checklists do
   name "Redmine Checklists plugin (#{CHECKLISTS_VERSION_TYPE})"
-  author 'RedmineUP'
-  description 'This is a issue checklist plugin for Redmine'
+  author 'RedmineUP / Konstantin Kolchanov'
+  description 'This is an issue checklist plugin for Redmine'
   version CHECKLISTS_VERSION_NUMBER
-  url 'https://www.redmineup.com/pages/plugins/checklists'
+  url 'https://github.com/kkol4anov/redmine_checklists'
   author_url 'mailto:support@redmineup.com'
 
   requires_redmine version_or_higher: '4.0'
