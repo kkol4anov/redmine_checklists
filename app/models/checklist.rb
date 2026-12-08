@@ -68,6 +68,25 @@ class Checklist < ApplicationRecord
     issue.project if issue
   end
 
+  def self.history_label(subject, done, section)
+    section ? "§ #{subject}" : "#{done ? '☑' : '☐'} #{subject}"
+  end
+
+  def history_label
+    Checklist.history_label(subject, is_done, is_section)
+  end
+
+  def previous_history_label
+    return if new_record?
+    Checklist.history_label(attribute_in_database('subject'), attribute_in_database('is_done'),
+                            attribute_in_database('is_section'))
+  end
+
+  def self.log_change(journal, before, after)
+    return if before == after
+    journal.details.build(property: 'attr', prop_key: 'checklist_change', old_value: before, value: after)
+  end
+
   def info
     "[#{is_done ? 'x' : ' '}] #{subject.strip}"
   end

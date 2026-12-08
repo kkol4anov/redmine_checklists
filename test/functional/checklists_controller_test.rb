@@ -89,4 +89,15 @@ class ChecklistsControllerTest < ActionController::TestCase
     compatible_request :get, :show, :id => @issue_1.id
     assert_select 'ul#checklist_items', false, "Issue view for anonymous"
   end
+
+  test 'quick changes preserve both directions and skip identical submissions' do
+    @request.session[:user_id] = 1
+    %w[true true false].each do |value|
+      compatible_xhr_request :put, :done, is_done: value, id: '1'
+      assert_response :success
+    end
+    changes = JournalDetail.where(prop_key: 'checklist_change').order(:id)
+    assert_equal [['☐ First todo', '☑ First todo'], ['☑ First todo', '☐ First todo']],
+                 changes.pluck(:old_value, :value)
+  end
 end

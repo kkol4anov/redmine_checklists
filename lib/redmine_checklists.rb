@@ -35,6 +35,7 @@ REDMINE_CHECKLISTS_REQUIRED_FILES = [
   'redmine_checklists/hooks/views_layouts_hook',
   'redmine_checklists/hooks/controller_issues_hook',
   'redmine_checklists/patches/issue_patch',
+  'redmine_checklists/patches/issue_query_patch',
   'redmine_checklists/patches/project_patch',
   'redmine_checklists/patches/issues_controller_patch',
   'redmine_checklists/patches/issues_helper_patch',

@@ -51,3 +51,19 @@ ru:
   custom_field_checklist_section: "%{custom_field_name} section"
   label_cf_checklist_non_unique_subject_error: Пункты чеклиста должны быть уникальными
   label_cf_checklist_blank_subject_error: Пункт чеклиста не может быть пустым
+  field_checklist_change: Пункт чеклиста
+  field_checklist_state: "Чек-лист: состояние чек-листа"
+  field_checklist_text: "Чек-лист: текст пункта"
+  field_checklist_done: "Чек-лист: выполненный пункт"
+  field_checklist_pending: "Чек-лист: невыполненный пункт"
+  cl_empty: Нет пунктов
+  cl_open: Ни один пункт не выполнен
+  cl_partial: Выполнено частично
+  cl_complete: Выполнены все пункты
+  checklist_history:
+    item: "пункт чеклиста"
+    item_genitive: "пункта чеклиста"
+    added: "Добавлен %{item} %{subject}"
+    removed: "Удалён %{item} %{subject}"
+    renamed: "Текст %{item} изменился с %{before} на %{after}"
+    toggled: "Параметр %{item} %{subject} изменился с %{before} на %{after}"

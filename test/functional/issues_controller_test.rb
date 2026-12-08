@@ -270,4 +270,40 @@ class IssuesControllerTest < ActionController::TestCase
     issue_with_checklists = copied_issues.select { |issue| issue.checklists.present? }.first
     assert_equal issue1.checklists.count, issue_with_checklists.checklists.count
   end
+
+  def test_checklist_changes_share_issue_journal
+    attrs = {'0' => {id: 1, subject: 'Renamed', is_done: '1'},
+             '1' => {id: 2, _destroy: '1'},
+             '2' => {subject: 'Added', position: 3, is_done: '0'}}
+    compatible_request :put, :update, id: 1, issue: {notes: 'Checklist edit', checklists_attributes: attrs}
+    assert_response :redirect
+    journal = Issue.find(1).journals.find_by!(notes: 'Checklist edit')
+    changes = journal.details.where(prop_key: 'checklist_change').pluck(:old_value, :value)
+    assert_equal 3, changes.size
+    assert_includes changes, ['☐ First todo', '☑ Renamed']
+    assert_includes changes, ['☑ Second todo', nil]
+    assert_includes changes, [nil, '☐ Added']
+  end
+  def test_russian_checklist_history
+    User.find(1).update_column(:language, 'ru')
+    journal = Journal.new(journalized: @issue, user: User.find(1))
+    Checklist.log_change(journal, nil, '☐ Проверка')
+    Checklist.log_change(journal, '☑ Архив', nil)
+    Checklist.log_change(journal, '☐ Проверка', '☑ Модель <b>1</b>')
+    Checklist.log_change(journal, '☑ Архив', '☐ Архив')
+    journal.save!
+
+    compatible_request :get, :show, id: @issue.id
+    assert_response :success
+    assert_select "#change-#{journal.id} ul.details" do
+      assert_select 'li', text: 'Добавлен пункт чеклиста Проверка'
+      assert_select 'li', text: 'Удалён пункт чеклиста Архив'
+      assert_select 'li', text: 'Текст пункта чеклиста изменился с Проверка на Модель <b>1</b>'
+      assert_select 'li', text: 'Параметр пункта чеклиста Модель <b>1</b> изменился с False на True'
+      assert_select 'li', text: 'Параметр пункта чеклиста Архив изменился с True на False'
+      assert_select 'strong', count: 5
+      assert_select 'em', count: 10
+      assert_select 'b', count: 0
+    end
+  end
 end

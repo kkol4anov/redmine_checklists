@@ -20,6 +20,16 @@
 module RedmineChecklists
   module Hooks
     class ControllerIssuesHook < Redmine::Hook::ViewListener
+      # Nested attributes have already been assigned. Redmine saves this journal
+      # in the same transaction as the issue and its associated rows.
+      def controller_issues_edit_before_save(context)
+        issue = context[:issue]
+        issue.association(:checklists).target.each do |item|
+          after = item.marked_for_destruction? ? nil : item.history_label
+          Checklist.log_change(issue.current_journal, item.previous_history_label, after)
+        end
+      end
+
       def controller_issues_edit_after_save(context = {})
 
         if (Setting.issue_done_ratio == 'issue_field') && RedmineChecklists.issue_done_ratio?
